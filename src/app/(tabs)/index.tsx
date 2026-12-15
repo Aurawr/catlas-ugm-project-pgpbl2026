@@ -201,9 +201,7 @@ export default function HomeScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Tambah Lokasi Kucing Baru"
-              onPress={() =>
-                router.navigate({ pathname: '/lokasi', params: { action: 'add' } })
-              }
+              onPress={() => router.push('/forminputlocation')}
               style={({ pressed }) => [
                 styles.secondaryActionButton,
                 {

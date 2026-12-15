@@ -26,6 +26,20 @@
     "plugins": [
       "expo-router",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Izinkan Catlas mengakses lokasi Anda untuk menandai koordinat titik kucing di sekitar UGM."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Izinkan Catlas mengakses galeri foto untuk memilih foto kucing kampus.",
+          "cameraPermission": "Izinkan Catlas mengakses kamera untuk mengambil foto kucing kampus.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",

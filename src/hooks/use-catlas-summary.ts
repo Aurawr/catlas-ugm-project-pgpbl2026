@@ -12,13 +12,13 @@ export type CatlasSummaryState = {
 };
 
 /**
- * Mengambil ringkasan real-time jumlah titik kucing dan rute jogging
+ * Mengambil ringkasan real-time jumlah titik kucing (points/) dan rute jogging (routes/)
  * dari Firebase Realtime Database.
  */
 export function useCatlasSummary(): CatlasSummaryState {
   const [catCount, setCatCount] = useState(0);
   const [routeCount, setRouteCount] = useState(0);
-  const [catsLoaded, setCatsLoaded] = useState(!isFirebaseConfigured);
+  const [pointsLoaded, setPointsLoaded] = useState(!isFirebaseConfigured);
   const [routesLoaded, setRoutesLoaded] = useState(!isFirebaseConfigured);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,19 +27,19 @@ export function useCatlasSummary(): CatlasSummaryState {
       return;
     }
 
-    const catsRef = ref(db, FIREBASE_PATHS.cats);
-    const routesRef = ref(db, FIREBASE_PATHS.joggingRoutes);
+    const pointsRef = ref(db, FIREBASE_PATHS.points);
+    const routesRef = ref(db, FIREBASE_PATHS.routes);
 
-    const unsubscribeCats = onValue(
-      catsRef,
+    const unsubscribePoints = onValue(
+      pointsRef,
       (snapshot) => {
         setCatCount(snapshot.exists() ? snapshot.size : 0);
-        setCatsLoaded(true);
+        setPointsLoaded(true);
         setError(null);
       },
       (err) => {
         setError(err.message);
-        setCatsLoaded(true);
+        setPointsLoaded(true);
       }
     );
 
@@ -57,7 +57,7 @@ export function useCatlasSummary(): CatlasSummaryState {
     );
 
     return () => {
-      unsubscribeCats();
+      unsubscribePoints();
       unsubscribeRoutes();
     };
   }, []);
@@ -65,7 +65,7 @@ export function useCatlasSummary(): CatlasSummaryState {
   return {
     catCount,
     routeCount,
-    loading: !catsLoaded || !routesLoaded,
+    loading: !pointsLoaded || !routesLoaded,
     error,
     isConfigured: isFirebaseConfigured,
   };

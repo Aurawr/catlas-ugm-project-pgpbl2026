@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Catlas - Peta Kucing &amp; Rute Jogging UGM</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
+    />
+    <style>
+      html,
+      body,
+      #map {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #f7f5f0;
+      }
+
+      .cat-popup {
+        min-width: 200px;
+        max-width: 240px;
+        color: #16201c;
+      }
+
+      .cat-popup-photo {
+        display: block;
+        width: 100%;
+        height: 136px;
+        object-fit: cover;
+        border-radius: 10px;
+        margin-bottom: 8px;
+        border: 1px solid #e2ddd2;
+        background: #efece4;
+      }
+
+      .cat-popup-title {
+        font-size: 15px;
+        font-weight: 700;
+        margin: 0 0 4px 0;
+        color: #16201c;
+      }
+
+      .cat-popup-desc {
+        font-size: 12px;
+        line-height: 1.45;
+        margin: 0 0 8px 0;
+        color: #5a6660;
+      }
+
+      .cat-popup-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .cat-popup-badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #fdece1;
+        color: #d96b27;
+      }
+
+      .cat-popup-badge--green {
+        background: #e3f2ec;
+        color: #1e6b52;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script>
+      const UGM_CENTER = [-7.771385, 110.377499];
+      const map = L.map('map', {
+        zoomControl: true,
+      }).setView(UGM_CENTER, 16);
+
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors',
+      }).addTo(map);
+
+      const pointsLayer = L.layerGroup().addTo(map);
+      const routesLayer = L.layerGroup().addTo(map);
+
+      function escapeHtml(text) {
+        return String(text ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function sanitizeImageSrc(uri) {
+        if (typeof uri !== 'string') return '';
+        const trimmed = uri.trim();
+        if (
+          trimmed.startsWith('data:image/') ||
+          trimmed.startsWith('https://') ||
+          trimmed.startsWith('http://')
+        ) {
+          return escapeHtml(trimmed);
+        }
+        return '';
+      }
+
+      function parseLatLng(raw) {
+        if (typeof raw !== 'string') return null;
+        const parts = raw.split(',').map((p) => Number(p.trim()));
+        if (parts.length !== 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) {
+          return null;
+        }
+        return [parts[0], parts[1]];
+      }
+
+      function renderPoints(pointsObj) {
+        pointsLayer.clearLayers();
+        if (!pointsObj || typeof pointsObj !== 'object') return;
+
+        Object.entries(pointsObj).forEach(([id, point]) => {
+          if (!point) return;
+          const latLng = parseLatLng(point.coordinates);
+          if (!latLng) return;
+
+          const name = escapeHtml(point.name || 'Kucing UGM');
+          const description = escapeHtml(point.description || point.Description || '-');
+          const bufferRadius = Number(point.bufferRadius) || 30;
+          const accuration = escapeHtml(point.accuration || '0');
+          const safePhoto = sanitizeImageSrc(point.photo);
+
+          const photoHtml = safePhoto
+            ? `<img class="cat-popup-photo" src="${safePhoto}" alt="${name}" />`
+            : '';
+
+          const popupHtml = `
+            <div class="cat-popup" data-point-id="${escapeHtml(id)}">
+              ${photoHtml}
+              <h3 class="cat-popup-title">${name}</h3>
+              <p class="cat-popup-desc">${description}</p>
+              <div class="cat-popup-meta">
+                <span class="cat-popup-badge">Area ${bufferRadius} m</span>
+                <span class="cat-popup-badge cat-popup-badge--green">Akurasi ${accuration} m</span>
+              </div>
+            </div>
+          `;
+
+          L.circle(latLng, {
+            radius: bufferRadius,
+            color: '#D96B27',
+            fillColor: '#D96B27',
+            fillOpacity: 0.14,
+            weight: 1.5,
+          }).addTo(pointsLayer);
+
+          const marker = L.marker(latLng).addTo(pointsLayer);
+          marker.bindPopup(popupHtml, { maxWidth: 250 });
+        });
+      }
+
+      function renderRoutes(routesObj) {
+        routesLayer.clearLayers();
+        if (!routesObj || typeof routesObj !== 'object') return;
+
+        Object.entries(routesObj).forEach(([, route]) => {
+          if (!route) return;
+          const rawPoints = route.coordinates || route.path || route.waypoints;
+          if (!Array.isArray(rawPoints)) return;
+
+          const latLngs = rawPoints
+            .map((item) => {
+              if (Array.isArray(item) && item.length >= 2) {
+                return [Number(item[0]), Number(item[1])];
+              }
+              if (item && typeof item === 'object' && item.latitude != null && item.longitude != null) {
+                return [Number(item.latitude), Number(item.longitude)];
+              }
+              if (item && typeof item === 'object' && item.lat != null && item.lng != null) {
+                return [Number(item.lat), Number(item.lng)];
+              }
+              return null;
+            })
+            .filter((pt) => pt && Number.isFinite(pt[0]) && Number.isFinite(pt[1]));
+
+          if (latLngs.length < 2) return;
+
+          const routeName = escapeHtml(route.name || route.title || 'Rute Jogging UGM');
+          const routeDesc = escapeHtml(route.description || route.notes || '');
+          const polyline = L.polyline(latLngs, {
+            color: '#1E6B52',
+            weight: 4,
+            opacity: 0.85,
+          }).addTo(routesLayer);
+
+          polyline.bindPopup(
+            `<div class="cat-popup"><h3 class="cat-popup-title">${routeName}</h3>${
+              routeDesc ? `<p class="cat-popup-desc">${routeDesc}</p>` : ''
+            }</div>`
+          );
+        });
+      }
+
+      const firebaseConfig = {
+        databaseURL: 'https://pgpbl2026-e60b1-default-rtdb.firebaseio.com',
+        projectId: 'pgpbl2026-e60b1',
+      };
+
+      if (typeof firebase !== 'undefined') {
+        if (firebase.apps.length === 0) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+        db.ref('points').on('value', (snapshot) => {
+          renderPoints(snapshot.val());
+        });
+        db.ref('routes').on('value', (snapshot) => {
+          renderRoutes(snapshot.val());
+        });
+      }
+
+      function handleNativeMessage(event) {
+        try {
+          const payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+          if (!payload || typeof payload !== 'object') return;
+          if (payload.points) renderPoints(payload.points);
+          if (payload.routes) renderRoutes(payload.routes);
+        } catch (err) {
+          // Abaikan payload non-JSON
+        }
+      }
+
+      window.addEventListener('message', handleNativeMessage);
+      document.addEventListener('message', handleNativeMessage);
+    </script>
+  </body>
+</html>
