@@ -1,26 +1,46 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * Palet warna dan token desain terpusat untuk Catlas (UGM Cat & Jogging Atlas).
+ * Mempertahankan dukungan mode terang dan gelap lintas platform.
  */
-
-import '@/global.css';
 
 import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#16201C',
+    background: '#F7F5F0',
+    backgroundElement: '#EFECE4',
+    backgroundSelected: '#E3DED2',
+    textSecondary: '#5A6660',
+    card: '#FFFFFF',
+    border: '#E2DDD2',
+    primary: '#D96B27',
+    primarySoft: '#FDECE1',
+    primaryOn: '#FFFFFF',
+    secondary: '#1E6B52',
+    secondarySoft: '#E3F2EC',
+    secondaryOn: '#FFFFFF',
+    statusSuccess: '#1E6B52',
+    statusWarning: '#B45309',
+    statusError: '#B91C1C',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#F4F3EE',
+    background: '#111614',
+    backgroundElement: '#1B221F',
+    backgroundSelected: '#252E2A',
+    textSecondary: '#9CA8A2',
+    card: '#181F1C',
+    border: '#28332E',
+    primary: '#F08A4B',
+    primarySoft: '#3A2315',
+    primaryOn: '#1A110B',
+    secondary: '#3EB489',
+    secondarySoft: '#163128',
+    secondaryOn: '#0B1D17',
+    statusSuccess: '#3EB489',
+    statusWarning: '#F59E0B',
+    statusError: '#F87171',
   },
 } as const;
 
@@ -28,13 +48,9 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
   },
   default: {
