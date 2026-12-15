@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "meowtrack-ugm",
-    "slug": "meowtrack-ugm",
+    "name": "catlas-ugm",
+    "slug": "catlas-ugm",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "meowtrackugm",
+    "scheme": "catlasugm",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
