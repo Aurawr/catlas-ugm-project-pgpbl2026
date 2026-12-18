@@ -1,16 +1,24 @@
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useCatlasSummary } from '@/hooks/use-catlas-summary';
 import { useTheme } from '@/hooks/use-theme';
+import { ensureDummyCatsSeeded } from '@/services/seedDummyCats';
+import { ensureOfficialCatRouteSeeded } from '@/services/seedOfficialRoute';
 
 export default function HomeScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { catCount, routeCount, loading, error, isConfigured } = useCatlasSummary();
+
+  useEffect(() => {
+    void ensureOfficialCatRouteSeeded();
+    void ensureDummyCatsSeeded();
+  }, []);
 
   const statusLabel = error
     ? 'Koneksi bermasalah'

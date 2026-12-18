@@ -32,6 +32,7 @@ type SavedRoute = {
   id: string;
   name: string;
   description: string;
+  type: 'official' | 'community';
   distance?: string;
   waypointsCount?: number;
 };
@@ -121,10 +122,16 @@ export default function LokasiScreen() {
             const rawCoords = val.coordinates ?? val.path ?? val.waypoints;
             const waypointsCount = Array.isArray(rawCoords) ? rawCoords.length : undefined;
             const rawDistance = val.distance ?? val.length;
+            const rawType = val.type;
+            const routeType: 'official' | 'community' =
+              rawType === 'official' || child.key === 'rute_kucing_ugm_official'
+                ? 'official'
+                : 'community';
             list.push({
               id: child.key,
               name: String(val.name ?? val.title ?? 'Rute Catlas'),
               description: String(val.description ?? val.notes ?? ''),
+              type: routeType,
               distance: rawDistance != null ? String(rawDistance) : undefined,
               waypointsCount,
             });
@@ -351,7 +358,10 @@ export default function LokasiScreen() {
                     Koordinat: {point.coordinates}
                   </Text>
                   <Text style={[styles.metaSubText, { color: theme.textSecondary }]}>
-                    Akurasi GPS: {point.accuration} m
+                    Akurasi GPS:{' '}
+                    {/\bm$/i.test(point.accuration.trim())
+                      ? point.accuration.trim()
+                      : `${point.accuration.trim()} m`}
                   </Text>
                 </View>
 
@@ -401,13 +411,31 @@ export default function LokasiScreen() {
               ]}>
               <View style={styles.itemHeader}>
                 <Text style={[styles.itemTitle, { color: theme.text }]}>{route.name}</Text>
-                {route.distance && (
-                  <View style={[styles.radiusPill, { backgroundColor: theme.secondarySoft }]}>
-                    <Text style={[styles.radiusPillText, { color: theme.secondary }]}>
-                      {route.distance}
+                <View style={styles.routeBadgesRow}>
+                  <View
+                    style={[
+                      styles.radiusPill,
+                      {
+                        backgroundColor:
+                          route.type === 'official' ? '#E3F0FC' : theme.secondarySoft,
+                      },
+                    ]}>
+                    <Text
+                      style={[
+                        styles.radiusPillText,
+                        { color: route.type === 'official' ? '#0275d8' : theme.secondary },
+                      ]}>
+                      {route.type === 'official' ? 'Official' : 'Komunitas'}
                     </Text>
                   </View>
-                )}
+                  {route.distance && (
+                    <View style={[styles.radiusPill, { backgroundColor: theme.secondarySoft }]}>
+                      <Text style={[styles.radiusPillText, { color: theme.secondary }]}>
+                        {route.distance}
+                      </Text>
+                    </View>
+                  )}
+                </View>
               </View>
 
               {!!route.description && (
@@ -575,6 +603,11 @@ const styles = StyleSheet.create({
   radiusPillText: {
     fontSize: 11,
     fontWeight: '700',
+  },
+  routeBadgesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   itemDescription: {
     fontSize: 13,

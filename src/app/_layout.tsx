@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { ensureOfficialCatRouteSeeded } from '@/services/seedOfficialRoute';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -16,6 +17,7 @@ export default function RootLayout() {
     SplashScreen.hideAsync().catch(() => {
       // Abaikan jika splash screen sudah tersembunyi
     });
+    void ensureOfficialCatRouteSeeded();
   }, []);
 
   return (

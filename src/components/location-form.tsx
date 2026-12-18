@@ -227,7 +227,7 @@ export function LocationForm({
       return;
     }
 
-    const parsedAccuration = Number(trimmedAccuration);
+    const parsedAccuration = Number(trimmedAccuration.replace(/\s*m$/i, ''));
     if (!Number.isFinite(parsedAccuration) || parsedAccuration < 0) {
       showMessage('Akurasi Tidak Valid', 'Nilai akurasi harus berupa angka 0 atau lebih.');
       return;

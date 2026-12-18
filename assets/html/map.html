@@ -1,250 +1,599 @@
 <!DOCTYPE html>
 <html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    />
-    <title>Catlas - Peta Kucing &amp; Rute Jogging UGM</title>
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      crossorigin=""
-    />
-    <style>
-      html,
-      body,
-      #map {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        background: #f7f5f0;
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Catlas - Peta Kucing &amp; Rute Jogging UGM</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"
+    crossorigin="" />
+  <style>
+    html,
+    body,
+    #map {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f7f5f0;
+    }
+
+    /* Marker Cluster & Custom Pins */
+    .marker-cluster-small,
+    .marker-cluster-medium,
+    .marker-cluster-large {
+      background-color: rgba(217, 107, 39, 0.25);
+    }
+
+    .marker-cluster-small div,
+    .marker-cluster-medium div,
+    .marker-cluster-large div {
+      background-color: #d96b27;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .cat-marker-pin {
+      width: 30px;
+      height: 30px;
+      border-radius: 50% 50% 50% 0;
+      background: #930fff;
+      border: 2.5px solid #ffffff;
+      transform: rotate(-45deg);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cat-marker-pin span {
+      transform: rotate(45deg);
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .route-endpoint-badge {
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .route-endpoint-start {
+      background: #0275d8;
+    }
+
+    .route-endpoint-finish {
+      background: #16201c;
+    }
+
+    /* Popup Styling */
+    .cat-popup {
+      min-width: 210px;
+      max-width: 250px;
+      color: #16201c;
+    }
+
+    .cat-popup-photo {
+      display: block;
+      width: 100%;
+      height: 136px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      border: 1px solid #e2ddd2;
+      background: #efece4;
+    }
+
+    .cat-popup-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      color: #16201c;
+    }
+
+    .cat-popup-desc {
+      font-size: 12px;
+      line-height: 1.45;
+      margin: 0 0 8px 0;
+      color: #5a6660;
+    }
+
+    .cat-popup-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .cat-popup-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #fdece1;
+      color: #d96b27;
+    }
+
+    .cat-popup-badge--green {
+      background: #e3f2ec;
+      color: #1e6b52;
+    }
+
+    .cat-popup-badge--blue {
+      background: #e3f0fc;
+      color: #0275d8;
+    }
+
+    .cat-delete-btn {
+      width: 100%;
+      border: 1px solid #dc2626;
+      background: #fef2f2;
+      color: #b91c1c;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .cat-delete-btn:active {
+      opacity: 0.78;
+    }
+
+    /* Map Legend (Bottom Left) */
+    .map-legend {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(6px);
+      border: 1px solid #e2ddd2;
+      border-radius: 12px;
+      padding: 9px 11px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+      color: #16201c;
+      font-size: 11px;
+      line-height: 1.4;
+      max-width: 195px;
+    }
+
+    .map-legend-title {
+      font-weight: 800;
+      font-size: 11px;
+      margin: 0 0 6px 0;
+      color: #16201c;
+      letter-spacing: 0.2px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 4px;
+    }
+
+    .legend-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #d96b27;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 140, 66, 0.35);
+      flex-shrink: 0;
+    }
+
+    .legend-line {
+      width: 18px;
+      height: 0;
+      flex-shrink: 0;
+    }
+
+    .legend-line--official {
+      border-top: 4px solid #0275d8;
+    }
+
+    .legend-line--community {
+      border-top: 3px dashed #28a745;
+    }
+
+    .legend-line--live {
+      border-top: 4px solid #e83e8c;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  <script>
+    var UGM_CENTER = [-7.7715, 110.3805];
+    var map = L.map('map', {
+      zoomControl: true,
+    }).setView(UGM_CENTER, 16);
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(map);
+
+    var markerClusterGroup = L.markerClusterGroup({
+      showCoverageOnHover: false,
+      spiderfyOnMaxZoom: true,
+      maxClusterRadius: 45,
+    });
+    map.addLayer(markerClusterGroup);
+
+    var bufferLayer = L.layerGroup().addTo(map);
+    var routesLayer = L.layerGroup().addTo(map);
+
+    var liveTrackCoords = [];
+    var liveTrackPolyline = L.polyline([], {
+      color: '#e83e8c',
+      weight: 5,
+      opacity: 0.95,
+    }).addTo(map);
+    var liveTrackMarker = null;
+
+    var firebaseConfig = {
+      databaseURL: 'https://pgpbl2026-e60b1-default-rtdb.firebaseio.com',
+      projectId: 'pgpbl2026-e60b1',
+    };
+
+    var db = null;
+    if (typeof firebase !== 'undefined') {
+      if (firebase.apps.length === 0) {
+        firebase.initializeApp(firebaseConfig);
       }
+      db = firebase.database();
+    }
 
-      .cat-popup {
-        min-width: 200px;
-        max-width: 240px;
-        color: #16201c;
+    function escapeHtml(text) {
+      return String(text == null ? '' : text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeImageSrc(uri) {
+      if (typeof uri !== 'string') return '';
+      var trimmed = uri.trim();
+      if (
+        trimmed.indexOf('data:image/') === 0 ||
+        trimmed.indexOf('https://') === 0 ||
+        trimmed.indexOf('http://') === 0
+      ) {
+        return escapeHtml(trimmed);
       }
+      return '';
+    }
 
-      .cat-popup-photo {
-        display: block;
-        width: 100%;
-        height: 136px;
-        object-fit: cover;
-        border-radius: 10px;
-        margin-bottom: 8px;
-        border: 1px solid #e2ddd2;
-        background: #efece4;
+    function parseLatLng(raw) {
+      if (typeof raw !== 'string') return null;
+      var parts = raw.split(',').map(function (p) {
+        return Number(p.trim());
+      });
+      if (parts.length !== 2 || !isFinite(parts[0]) || !isFinite(parts[1])) {
+        return null;
       }
+      return [parts[0], parts[1]];
+    }
 
-      .cat-popup-title {
-        font-size: 15px;
-        font-weight: 700;
-        margin: 0 0 4px 0;
-        color: #16201c;
+    function createCatIcon() {
+      return L.divIcon({
+        className: '',
+        html: '<div class="cat-marker-pin"><span>&#128049;</span></div>',
+        iconSize: [30, 30],
+        iconAnchor: [15, 30],
+        popupAnchor: [0, -28],
+      });
+    }
+
+    function deleteCatPoint(pointId) {
+      if (!pointId || !db) return;
+      var ok = true;
+      if (typeof window.confirm === 'function') {
+        ok = window.confirm('Hapus titik lokasi kucing ini dari Catlas?');
       }
+      if (!ok) return;
 
-      .cat-popup-desc {
-        font-size: 12px;
-        line-height: 1.45;
-        margin: 0 0 8px 0;
-        color: #5a6660;
-      }
-
-      .cat-popup-meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-
-      .cat-popup-badge {
-        display: inline-block;
-        font-size: 11px;
-        font-weight: 600;
-        padding: 3px 8px;
-        border-radius: 999px;
-        background: #fdece1;
-        color: #d96b27;
-      }
-
-      .cat-popup-badge--green {
-        background: #e3f2ec;
-        color: #1e6b52;
-      }
-    </style>
-  </head>
-  <body>
-    <div id="map"></div>
-
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-    <script>
-      const UGM_CENTER = [-7.771385, 110.377499];
-      const map = L.map('map', {
-        zoomControl: true,
-      }).setView(UGM_CENTER, 16);
-
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors',
-      }).addTo(map);
-
-      const pointsLayer = L.layerGroup().addTo(map);
-      const routesLayer = L.layerGroup().addTo(map);
-
-      function escapeHtml(text) {
-        return String(text ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function sanitizeImageSrc(uri) {
-        if (typeof uri !== 'string') return '';
-        const trimmed = uri.trim();
-        if (
-          trimmed.startsWith('data:image/') ||
-          trimmed.startsWith('https://') ||
-          trimmed.startsWith('http://')
-        ) {
-          return escapeHtml(trimmed);
-        }
-        return '';
-      }
-
-      function parseLatLng(raw) {
-        if (typeof raw !== 'string') return null;
-        const parts = raw.split(',').map((p) => Number(p.trim()));
-        if (parts.length !== 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) {
-          return null;
-        }
-        return [parts[0], parts[1]];
-      }
-
-      function renderPoints(pointsObj) {
-        pointsLayer.clearLayers();
-        if (!pointsObj || typeof pointsObj !== 'object') return;
-
-        Object.entries(pointsObj).forEach(([id, point]) => {
-          if (!point) return;
-          const latLng = parseLatLng(point.coordinates);
-          if (!latLng) return;
-
-          const name = escapeHtml(point.name || 'Kucing UGM');
-          const description = escapeHtml(point.description || point.Description || '-');
-          const bufferRadius = Number(point.bufferRadius) || 30;
-          const accuration = escapeHtml(point.accuration || '0');
-          const safePhoto = sanitizeImageSrc(point.photo);
-
-          const photoHtml = safePhoto
-            ? `<img class="cat-popup-photo" src="${safePhoto}" alt="${name}" />`
-            : '';
-
-          const popupHtml = `
-            <div class="cat-popup" data-point-id="${escapeHtml(id)}">
-              ${photoHtml}
-              <h3 class="cat-popup-title">${name}</h3>
-              <p class="cat-popup-desc">${description}</p>
-              <div class="cat-popup-meta">
-                <span class="cat-popup-badge">Area ${bufferRadius} m</span>
-                <span class="cat-popup-badge cat-popup-badge--green">Akurasi ${accuration} m</span>
-              </div>
-            </div>
-          `;
-
-          L.circle(latLng, {
-            radius: bufferRadius,
-            color: '#D96B27',
-            fillColor: '#D96B27',
-            fillOpacity: 0.14,
-            weight: 1.5,
-          }).addTo(pointsLayer);
-
-          const marker = L.marker(latLng).addTo(pointsLayer);
-          marker.bindPopup(popupHtml, { maxWidth: 250 });
+      db.ref('points/' + pointId)
+        .remove()
+        .then(function () {
+          map.closePopup();
+        })
+        .catch(function (err) {
+          if (typeof window.alert === 'function') {
+            window.alert('Gagal menghapus titik: ' + (err && err.message ? err.message : err));
+          }
         });
-      }
+    }
 
-      function renderRoutes(routesObj) {
-        routesLayer.clearLayers();
-        if (!routesObj || typeof routesObj !== 'object') return;
+    map.on('popupopen', function (e) {
+      var popupEl = e && e.popup ? e.popup.getElement() : null;
+      if (!popupEl) return;
+      var deleteBtn = popupEl.querySelector('.cat-delete-btn');
+      if (!deleteBtn) return;
 
-        Object.entries(routesObj).forEach(([, route]) => {
-          if (!route) return;
-          const rawPoints = route.coordinates || route.path || route.waypoints;
-          if (!Array.isArray(rawPoints)) return;
-
-          const latLngs = rawPoints
-            .map((item) => {
-              if (Array.isArray(item) && item.length >= 2) {
-                return [Number(item[0]), Number(item[1])];
-              }
-              if (item && typeof item === 'object' && item.latitude != null && item.longitude != null) {
-                return [Number(item.latitude), Number(item.longitude)];
-              }
-              if (item && typeof item === 'object' && item.lat != null && item.lng != null) {
-                return [Number(item.lat), Number(item.lng)];
-              }
-              return null;
-            })
-            .filter((pt) => pt && Number.isFinite(pt[0]) && Number.isFinite(pt[1]));
-
-          if (latLngs.length < 2) return;
-
-          const routeName = escapeHtml(route.name || route.title || 'Rute Jogging UGM');
-          const routeDesc = escapeHtml(route.description || route.notes || '');
-          const polyline = L.polyline(latLngs, {
-            color: '#1E6B52',
-            weight: 4,
-            opacity: 0.85,
-          }).addTo(routesLayer);
-
-          polyline.bindPopup(
-            `<div class="cat-popup"><h3 class="cat-popup-title">${routeName}</h3>${
-              routeDesc ? `<p class="cat-popup-desc">${routeDesc}</p>` : ''
-            }</div>`
-          );
-        });
-      }
-
-      const firebaseConfig = {
-        databaseURL: 'https://pgpbl2026-e60b1-default-rtdb.firebaseio.com',
-        projectId: 'pgpbl2026-e60b1',
+      deleteBtn.onclick = function () {
+        var pointId = deleteBtn.getAttribute('data-point-id');
+        deleteCatPoint(pointId);
       };
+    });
 
-      if (typeof firebase !== 'undefined') {
-        if (firebase.apps.length === 0) {
-          firebase.initializeApp(firebaseConfig);
+    function renderPoints(pointsObj) {
+      markerClusterGroup.clearLayers();
+      bufferLayer.clearLayers();
+      if (!pointsObj || typeof pointsObj !== 'object') return;
+
+      Object.keys(pointsObj).forEach(function (id) {
+        var point = pointsObj[id];
+        if (!point) return;
+
+        var latLng = parseLatLng(point.coordinates);
+        if (!latLng) return;
+
+        var name = escapeHtml(point.name || 'Kucing UGM');
+        var description = escapeHtml(point.description || point.Description || '-');
+        var parsedBuffer = Number(point.bufferRadius);
+        var bufferRadius = isFinite(parsedBuffer) && parsedBuffer > 0 ? parsedBuffer : 30;
+        var accuration = escapeHtml(point.accuration || '0');
+        var safePhoto = sanitizeImageSrc(point.photo);
+
+        var photoHtml = safePhoto
+          ? '<img class="cat-popup-photo" src="' + safePhoto + '" alt="' + name + '" />'
+          : '';
+
+        var popupHtml =
+          '<div class="cat-popup">' +
+          photoHtml +
+          '<h3 class="cat-popup-title">' +
+          name +
+          '</h3>' +
+          '<p class="cat-popup-desc">' +
+          description +
+          '</p>' +
+          '<div class="cat-popup-meta">' +
+          '<span class="cat-popup-badge">Area ' +
+          bufferRadius +
+          ' m</span>' +
+          '<span class="cat-popup-badge cat-popup-badge--green">Akurasi ' +
+          accuration +
+          ' m</span>' +
+          '</div>' +
+          '<button type="button" class="cat-delete-btn" data-point-id="' +
+          escapeHtml(id) +
+          '">Hapus Titik</button>' +
+          '</div>';
+
+        L.circle(latLng, {
+          radius: bufferRadius,
+          color: '#D96B27',
+          fillColor: '#FF8C42',
+          fillOpacity: 0.22,
+          weight: 1.5,
+        }).addTo(bufferLayer);
+
+        var marker = L.marker(latLng, { icon: createCatIcon() });
+        marker.bindPopup(popupHtml, { maxWidth: 260 });
+        markerClusterGroup.addLayer(marker);
+      });
+    }
+
+    function normalizeRouteCoordinates(rawPoints) {
+      if (!Array.isArray(rawPoints)) return [];
+      return rawPoints
+        .map(function (item) {
+          if (Array.isArray(item) && item.length >= 2) {
+            return [Number(item[0]), Number(item[1])];
+          }
+          if (item && typeof item === 'object' && item.latitude != null && item.longitude != null) {
+            return [Number(item.latitude), Number(item.longitude)];
+          }
+          if (item && typeof item === 'object' && item.lat != null && item.lng != null) {
+            return [Number(item.lat), Number(item.lng)];
+          }
+          return null;
+        })
+        .filter(function (pt) {
+          return pt && isFinite(pt[0]) && isFinite(pt[1]);
+        });
+    }
+
+    function renderRoutes(routesObj) {
+      routesLayer.clearLayers();
+      if (!routesObj || typeof routesObj !== 'object') return;
+
+      Object.keys(routesObj).forEach(function (id) {
+        var route = routesObj[id];
+        if (!route) return;
+
+        var rawPoints = route.coordinates || route.path || route.waypoints;
+        var latLngs = normalizeRouteCoordinates(rawPoints);
+        if (latLngs.length < 2) return;
+
+        var isOfficial = route.type === 'official' || id === 'rute_kucing_ugm_official';
+        var routeName = escapeHtml(route.name || route.title || 'Rute Jogging UGM');
+        var routeDesc = escapeHtml(route.description || route.notes || '');
+        var distanceText = route.distance ? escapeHtml(route.distance) : '';
+
+        var polylineOptions = isOfficial
+          ? {
+            color: '#0275d8',
+            weight: 5,
+            opacity: 0.92,
+          }
+          : {
+            color: '#28a745',
+            weight: 4,
+            dashArray: '8, 6',
+            opacity: 0.9,
+          };
+
+        var polyline = L.polyline(latLngs, polylineOptions).addTo(routesLayer);
+
+        var badgeClass = isOfficial ? 'cat-popup-badge--blue' : 'cat-popup-badge--green';
+        var badgeLabel = isOfficial ? 'Rute Resmi UGM' : 'Rute Komunitas';
+        var routePopupHtml =
+          '<div class="cat-popup">' +
+          '<h3 class="cat-popup-title">' +
+          routeName +
+          '</h3>' +
+          (routeDesc ? '<p class="cat-popup-desc">' + routeDesc + '</p>' : '') +
+          '<div class="cat-popup-meta">' +
+          '<span class="cat-popup-badge ' +
+          badgeClass +
+          '">' +
+          badgeLabel +
+          '</span>' +
+          (distanceText
+            ? '<span class="cat-popup-badge ' + badgeClass + '">' + distanceText + '</span>'
+            : '') +
+          '<span class="cat-popup-badge">' +
+          latLngs.length +
+          ' titik</span>' +
+          '</div>' +
+          '</div>';
+
+        polyline.bindPopup(routePopupHtml, { maxWidth: 260 });
+
+        if (isOfficial) {
+          var startCoord = latLngs[0];
+          var finishCoord = latLngs[latLngs.length - 1];
+
+          var startIcon = L.divIcon({
+            className: '',
+            html: '<div class="route-endpoint-badge route-endpoint-start">START</div>',
+            iconSize: [52, 22],
+            iconAnchor: [26, 22],
+          });
+          var finishIcon = L.divIcon({
+            className: '',
+            html: '<div class="route-endpoint-badge route-endpoint-finish">FINISH</div>',
+            iconSize: [56, 22],
+            iconAnchor: [28, 0],
+          });
+
+          L.marker(startCoord, { icon: startIcon })
+            .bindPopup(
+              '<div class="cat-popup"><h3 class="cat-popup-title">Start: ' +
+              routeName +
+              '</h3><p class="cat-popup-desc">Titik awal jalur jogging resmi UGM.</p></div>'
+            )
+            .addTo(routesLayer);
+
+          L.marker(finishCoord, { icon: finishIcon })
+            .bindPopup(
+              '<div class="cat-popup"><h3 class="cat-popup-title">Finish: ' +
+              routeName +
+              '</h3><p class="cat-popup-desc">Titik akhir jalur jogging resmi UGM.</p></div>'
+            )
+            .addTo(routesLayer);
         }
-        const db = firebase.database();
-        db.ref('points').on('value', (snapshot) => {
-          renderPoints(snapshot.val());
-        });
-        db.ref('routes').on('value', (snapshot) => {
-          renderRoutes(snapshot.val());
-        });
+      });
+    }
+
+    /**
+     * Menggambar garis live tracking berwarna pink/magenta secara bertahap (Tahap 4).
+     */
+    function updateLiveTrack(lat, lng, reset) {
+      if (reset) {
+        liveTrackCoords = [];
+        liveTrackPolyline.setLatLngs([]);
+        if (liveTrackMarker) {
+          map.removeLayer(liveTrackMarker);
+          liveTrackMarker = null;
+        }
       }
 
-      function handleNativeMessage(event) {
-        try {
-          const payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-          if (!payload || typeof payload !== 'object') return;
-          if (payload.points) renderPoints(payload.points);
-          if (payload.routes) renderRoutes(payload.routes);
-        } catch (err) {
-          // Abaikan payload non-JSON
-        }
+      var numLat = Number(lat);
+      var numLng = Number(lng);
+      if (!isFinite(numLat) || !isFinite(numLng) || lat === null || lng === null) {
+        return;
       }
 
-      window.addEventListener('message', handleNativeMessage);
-      document.addEventListener('message', handleNativeMessage);
-    </script>
-  </body>
+      var nextCoord = [numLat, numLng];
+      liveTrackCoords.push(nextCoord);
+      liveTrackPolyline.setLatLngs(liveTrackCoords);
+
+      if (!liveTrackMarker) {
+        liveTrackMarker = L.circleMarker(nextCoord, {
+          radius: 7,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: '#e83e8c',
+          fillOpacity: 1,
+        }).addTo(map);
+      } else {
+        liveTrackMarker.setLatLng(nextCoord);
+      }
+
+      map.panTo(nextCoord, { animate: true });
+    }
+    window.updateLiveTrack = updateLiveTrack;
+
+    // Legenda peta di sudut kiri bawah
+    var legendControl = L.control({ position: 'bottomleft' });
+    legendControl.onAdd = function () {
+      var div = L.DomUtil.create('div', 'map-legend');
+      div.innerHTML =
+        '<div class="map-legend-title">Legenda Catlas UGM</div>' +
+        '<div class="legend-item"><span class="legend-dot"></span><span>Titik &amp; Area Kucing</span></div>' +
+        '<div class="legend-item"><span class="legend-line legend-line--official"></span><span>Rute Kucing UGM</span></div>' +
+        '<div class="legend-item"><span class="legend-line legend-line--community"></span><span>Rute Komunitas</span></div>' +
+        '<div class="legend-item"><span class="legend-line legend-line--live"></span><span>Live Tracking</span></div>';
+      L.DomEvent.disableClickPropagation(div);
+      return div;
+    };
+    legendControl.addTo(map);
+
+    if (db) {
+      db.ref('points').on('value', function (snapshot) {
+        renderPoints(snapshot.val());
+      });
+      db.ref('routes').on('value', function (snapshot) {
+        renderRoutes(snapshot.val());
+      });
+    }
+
+    function handleNativeMessage(event) {
+      try {
+        var payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        if (!payload || typeof payload !== 'object') return;
+        if (payload.points) renderPoints(payload.points);
+        if (payload.routes) renderRoutes(payload.routes);
+        if (payload.liveTrack) {
+          updateLiveTrack(
+            payload.liveTrack.lat,
+            payload.liveTrack.lng,
+            Boolean(payload.liveTrack.reset)
+          );
+        }
+      } catch (err) {
+        // Abaikan payload non-JSON
+      }
+    }
+
+    window.addEventListener('message', handleNativeMessage);
+    document.addEventListener('message', handleNativeMessage);
+  </script>
+</body>
+
 </html>
