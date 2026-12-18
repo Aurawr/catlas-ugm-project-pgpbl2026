@@ -37,6 +37,19 @@ export default function MapWebViewScreen() {
     webviewRef.current?.injectJavaScript(`updateLiveTrack(0, 0, true); true;`);
   };
 
+  const handleWebViewMessage = (event: any) => {
+    try {
+      const data = JSON.parse(event.nativeEvent.data);
+      if (data.type === 'add_point_from_map' && data.coordinates) {
+        router.push({
+          pathname: '/forminputlocation',
+          params: { coordinates: data.coordinates },
+        });
+      }
+    } catch {
+      // Abaikan pesan yang bukan JSON
+    }
+  };
   // Bersihkan subscription GPS jika halaman ditutup
   useEffect(() => {
     return () => {
@@ -141,6 +154,7 @@ export default function MapWebViewScreen() {
         source={webmap}
         javaScriptEnabled
         domStorageEnabled
+        onMessage={handleWebViewMessage}
       />
 
       {/* Panel Kontrol Live Tracking di Kanan Atas */}

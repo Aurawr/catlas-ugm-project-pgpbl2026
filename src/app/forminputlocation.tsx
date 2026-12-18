@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { push, ref } from 'firebase/database';
 import { Alert, Platform } from 'react-native';
 
@@ -7,6 +7,12 @@ import { db, FIREBASE_PATHS } from '@/config/firebaseConfig';
 
 export default function FormInputLocationScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+
+  // Ambil koordinat yang dikirim dari klik peta (jika ada)
+  const initialCoords = params.coordinates
+    ? String(Array.isArray(params.coordinates) ? params.coordinates[0] : params.coordinates)
+    : '';
 
   const handleCreatePoint = async (values: LocationFormValues) => {
     try {
@@ -46,7 +52,7 @@ export default function FormInputLocationScreen() {
       initialValues={{
         name: '',
         description: '',
-        coordinates: '',
+        coordinates: initialCoords,
         accuration: '',
         bufferRadius: '30',
         photo: '',

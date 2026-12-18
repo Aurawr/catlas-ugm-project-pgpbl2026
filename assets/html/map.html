@@ -625,6 +625,58 @@
       }
     }
 
+    // Fitur klik peta untuk menambah titik kucing baru
+    var pickedMarker = null;
+
+    map.on('click', function (e) {
+      var lat = e.latlng.lat.toFixed(6);
+      var lng = e.latlng.lng.toFixed(6);
+
+      // Tampilkan pin pratinjau sementara di lokasi yang diklik
+      if (pickedMarker) {
+        map.removeLayer(pickedMarker);
+      }
+      pickedMarker = L.circleMarker([e.latlng.lat, e.latlng.lng], {
+        radius: 8,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: '#0275d8',
+        fillOpacity: 0.9,
+      }).addTo(map);
+
+      var popupContent =
+        '<div class="cat-popup" style="min-width:170px;">' +
+        '<h3 class="cat-popup-title">Lokasi Baru Dipilih</h3>' +
+        '<p class="cat-popup-desc">' + lat + ', ' + lng + '</p>' +
+        '<button type="button" id="btnAddCatHere" style="width:100%;border:none;background:#0275d8;color:#fff;font-size:12px;font-weight:700;padding:8px 10px;border-radius:8px;cursor:pointer;">' +
+        '+ Tambah Kucing di Sini' +
+        '</button>' +
+        '</div>';
+
+      pickedMarker.bindPopup(popupContent, { closeOnClick: false }).openPopup();
+
+      // Saat tombol di dalam popup diklik, kirim koordinat ke React Native
+      setTimeout(function () {
+        var btn = document.getElementById('btnAddCatHere');
+        if (btn) {
+          btn.onclick = function () {
+            if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+              window.ReactNativeWebView.postMessage(
+                JSON.stringify({
+                  type: 'add_point_from_map',
+                  coordinates: lat + ',' + lng,
+                })
+              );
+            }
+            map.closePopup();
+            if (pickedMarker) {
+              map.removeLayer(pickedMarker);
+              pickedMarker = null;
+            }
+          };
+        }
+      }, 50);
+    });
     window.addEventListener('message', handleNativeMessage);
     document.addEventListener('message', handleNativeMessage);
   </script>
