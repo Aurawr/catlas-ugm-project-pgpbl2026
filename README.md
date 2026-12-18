@@ -27,7 +27,7 @@ Fitur utama yang tersedia meliputi:
 ---
 
 ## d. Sumber Data
-- **Rute Kucing UGM (Official Route):** File GPX (*RUTE KUCING UGM*, 194 titik koordinat) bersumber dari [ViewGPX — Rute Kucing UGM](https://viewgpx.com/route/ABaBq6IM) (© OpenStreetMap Contributors).
+- **Rute Kucing UGM (Official Route):** File GPX (*RUTE KUCING UGM*, 194 titik koordinat) bersumber dari [ViewGPX — Rute Kucing UGM]([https://viewgpx.com/route/ABaBq6IM](https://www.viewgpx.com/route/ABaBq6lM)) (© OpenStreetMap Contributors).
 - **Titik Sebaran Kucing UGM:** Kombinasi data survei awal dan data simulasi (*dummy*) sebaran komunitas di kawasan kampus UGM (GSP, Lembah UGM, Wisdom Park, Masjid Kampus, Sekolah Vokasi, dan Bundaran UGM) untuk memperlihatkan fitur *Marker Clustering* dan *Buffer Area*.
 - **Rute Komunitas:** Data partisipatif yang direkam dan diunggah langsung oleh pengguna melalui fitur *Live GPS Tracking* di dalam aplikasi.
 
