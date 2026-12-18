@@ -21,6 +21,20 @@
       background: #f7f5f0;
     }
 
+    /* Styling Kontrol Layer ON/OFF */
+    .leaflet-control-layers {
+      border-radius: 10px !important;
+      border: 1px solid #e2ddd2 !important;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14) !important;
+      font-size: 12px;
+      color: #16201c;
+    }
+
+    .leaflet-control-layers-expanded {
+      padding: 8px 12px !important;
+      background: rgba(255, 255, 255, 0.96) !important;
+    }
+
     /* Marker Cluster & Custom Pins */
     .marker-cluster-small,
     .marker-cluster-medium,
@@ -205,7 +219,7 @@
     }
 
     .legend-line--community {
-      border-top: 3px dashed #28a745;
+      border-top: 3px dashed #dc2626;
     }
 
     .legend-line--live {
@@ -232,6 +246,7 @@
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
 
+    // Layer groups terpisah agar bisa di-ON/OFF
     var markerClusterGroup = L.markerClusterGroup({
       showCoverageOnHover: false,
       spiderfyOnMaxZoom: true,
@@ -240,15 +255,30 @@
     map.addLayer(markerClusterGroup);
 
     var bufferLayer = L.layerGroup().addTo(map);
-    var routesLayer = L.layerGroup().addTo(map);
+    var officialRoutesLayer = L.layerGroup().addTo(map);
+    var communityRoutesLayer = L.layerGroup().addTo(map);
+    var liveTrackLayer = L.layerGroup().addTo(map);
 
     var liveTrackCoords = [];
     var liveTrackPolyline = L.polyline([], {
       color: '#e83e8c',
       weight: 5,
       opacity: 0.95,
-    }).addTo(map);
+    }).addTo(liveTrackLayer);
     var liveTrackMarker = null;
+
+    // Kontrol ON/OFF Layer (pojok kiri atas)
+    var overlayLayers = {
+      'Titik Kucing (Cluster)': markerClusterGroup,
+      'Area Buffer Jelajah': bufferLayer,
+      'Rute Kucing UGM (Resmi)': officialRoutesLayer,
+      'Rute Jogging Komunitas': communityRoutesLayer,
+      'Live Tracking': liveTrackLayer,
+    };
+    L.control.layers(null, overlayLayers, {
+      position: 'topleft',
+      collapsed: true,
+    }).addTo(map);
 
     var firebaseConfig = {
       databaseURL: 'https://pgpbl2026-e60b1-default-rtdb.firebaseio.com',
@@ -418,7 +448,8 @@
     }
 
     function renderRoutes(routesObj) {
-      routesLayer.clearLayers();
+      officialRoutesLayer.clearLayers();
+      communityRoutesLayer.clearLayers();
       if (!routesObj || typeof routesObj !== 'object') return;
 
       Object.keys(routesObj).forEach(function (id) {
@@ -430,6 +461,8 @@
         if (latLngs.length < 2) return;
 
         var isOfficial = route.type === 'official' || id === 'rute_kucing_ugm_official';
+        var targetLayer = isOfficial ? officialRoutesLayer : communityRoutesLayer;
+
         var routeName = escapeHtml(route.name || route.title || 'Rute Jogging UGM');
         var routeDesc = escapeHtml(route.description || route.notes || '');
         var distanceText = route.distance ? escapeHtml(route.distance) : '';
@@ -441,13 +474,13 @@
             opacity: 0.92,
           }
           : {
-            color: '#28a745',
+            color: '#dc2626',
             weight: 4,
             dashArray: '8, 6',
             opacity: 0.9,
           };
 
-        var polyline = L.polyline(latLngs, polylineOptions).addTo(routesLayer);
+        var polyline = L.polyline(latLngs, polylineOptions).addTo(targetLayer);
 
         var badgeClass = isOfficial ? 'cat-popup-badge--blue' : 'cat-popup-badge--green';
         var badgeLabel = isOfficial ? 'Rute Resmi UGM' : 'Rute Komunitas';
@@ -497,7 +530,7 @@
               routeName +
               '</h3><p class="cat-popup-desc">Titik awal jalur jogging resmi UGM.</p></div>'
             )
-            .addTo(routesLayer);
+            .addTo(targetLayer);
 
           L.marker(finishCoord, { icon: finishIcon })
             .bindPopup(
@@ -505,22 +538,23 @@
               routeName +
               '</h3><p class="cat-popup-desc">Titik akhir jalur jogging resmi UGM.</p></div>'
             )
-            .addTo(routesLayer);
+            .addTo(targetLayer);
         }
       });
     }
 
     /**
-     * Menggambar garis live tracking berwarna pink/magenta secara bertahap (Tahap 4).
+     * Menggambar atau menghapus garis live tracking berwarna pink/magenta (Tahap 4).
      */
     function updateLiveTrack(lat, lng, reset) {
       if (reset) {
         liveTrackCoords = [];
         liveTrackPolyline.setLatLngs([]);
         if (liveTrackMarker) {
-          map.removeLayer(liveTrackMarker);
+          liveTrackLayer.removeLayer(liveTrackMarker);
           liveTrackMarker = null;
         }
+        return;
       }
 
       var numLat = Number(lat);
@@ -540,7 +574,7 @@
           weight: 2,
           fillColor: '#e83e8c',
           fillOpacity: 1,
-        }).addTo(map);
+        }).addTo(liveTrackLayer);
       } else {
         liveTrackMarker.setLatLng(nextCoord);
       }

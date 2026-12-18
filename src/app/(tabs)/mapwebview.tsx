@@ -1,184 +1,260 @@
-import { useAssets } from 'expo-asset';
-import { File } from 'expo-file-system';
-import { useRouter } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
-import { createElement, useCallback, useEffect, useState } from 'react';
+import { db } from '@/config/firebaseConfig';
+import { FontAwesome6 } from '@react-native-vector-icons/fontawesome6';
+import Constants from 'expo-constants';
+import * as Location from 'expo-location';
+import { router } from 'expo-router';
+import { push, ref } from 'firebase/database';
+import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
+  Alert,
+  Modal,
   StyleSheet,
   Text,
+  TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+const webmap = require('../../../assets/html/map.html');
 
 export default function MapWebViewScreen() {
-  const router = useRouter();
-  const theme = useTheme();
-  const [assets, assetError] = useAssets([require('@/assets/html/map.html')]);
-  const [htmlContent, setHtmlContent] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const webviewRef = useRef<WebView>(null);
+  const watchSubRef = useRef<Location.LocationSubscription | null>(null);
 
-  const loadHtmlAsset = useCallback(async () => {
-    if (!assets || !assets[0]) {
-      return;
-    }
+  const [isTracking, setIsTracking] = useState(false);
+  const [trackedCoords, setTrackedCoords] = useState<number[][]>([]);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [routeName, setRouteName] = useState('');
+  const [routeDesc, setRouteDesc] = useState('');
 
-    setLoadError(null);
+  const discardTrackedRoute = () => {
+    setModalVisible(false);
+    setRouteName('');
+    setRouteDesc('');
+    setTrackedCoords([]);
+    // Hapus garis pink & marker posisi user di Leaflet
+    webviewRef.current?.injectJavaScript(`updateLiveTrack(0, 0, true); true;`);
+  };
+
+  // Bersihkan subscription GPS jika halaman ditutup
+  useEffect(() => {
+    return () => {
+      if (watchSubRef.current) {
+        watchSubRef.current.remove();
+      }
+    };
+  }, []);
+
+  // Mulai merekam rute jogging secara real-time
+  const startTracking = async () => {
     try {
-      const asset = assets[0];
-      if (Platform.OS === 'web') {
-        const response = await fetch(asset.uri);
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        const text = await response.text();
-        setHtmlContent(text);
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert(
+          'Izin Ditolak',
+          'Aktifkan izin lokasi agar Catlas dapat merekam rute jogging Anda.'
+        );
         return;
       }
 
-      if (!asset.localUri) {
-        await asset.downloadAsync();
-      }
-      const targetUri = asset.localUri ?? asset.uri;
-      const file = new File(targetUri);
-      const text = await file.text();
-      setHtmlContent(text);
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Gagal memuat peta lokal.');
+      setTrackedCoords([]);
+      webviewRef.current?.injectJavaScript(`updateLiveTrack(0, 0, true); true;`);
+      setIsTracking(true);
+
+      watchSubRef.current = await Location.watchPositionAsync(
+        {
+          accuracy: Location.Accuracy.High,
+          timeInterval: 3000,   // Ambil titik tiap 3 detik
+          distanceInterval: 5,  // atau tiap berpindah 5 meter
+        },
+        (loc) => {
+          const { latitude, longitude } = loc.coords;
+          setTrackedCoords((prev) => [...prev, [latitude, longitude]]);
+          webviewRef.current?.injectJavaScript(
+            `updateLiveTrack(${latitude}, ${longitude}, false); true;`
+          );
+        }
+      );
+    } catch (error) {
+      console.error(error);
+      Alert.alert('Error GPS', 'Gagal memulai pelacakan lokasi.');
+      setIsTracking(false);
     }
-  }, [assets]);
+  };
 
-  useEffect(() => {
-    void loadHtmlAsset();
-  }, [loadHtmlAsset]);
+  // Hentikan rekaman & buka modal simpan
+  const stopTracking = () => {
+    if (watchSubRef.current) {
+      watchSubRef.current.remove();
+      watchSubRef.current = null;
+    }
+    setIsTracking(false);
 
-  const effectiveError = assetError?.message ?? loadError;
+    if (trackedCoords.length < 2) {
+      Alert.alert(
+        'Rute Terlalu Pendek',
+        'Minimal terekam 2 titik koordinat untuk menyimpan rute baru.'
+      );
+      return;
+    }
+    setModalVisible(true);
+  };
+
+  // Simpan hasil tracking ke Firebase node routes/
+  const saveRouteToFirebase = () => {
+    if (!routeName.trim()) {
+      Alert.alert('Validasi', 'Nama rute wajib diisi.');
+      return;
+    }
+
+    const routesRef = ref(db, 'routes/');
+    push(routesRef, {
+      name: routeName.trim(),
+      description: routeDesc.trim(),
+      type: 'community',
+      coordinates: trackedCoords,
+      createdAt: new Date().toISOString(),
+    })
+      .then(() => {
+        Alert.alert(
+          'Berhasil',
+          'Rute jogging baru berhasil diunggah dan tampil di peta komunitas!'
+        );
+        setModalVisible(false);
+        setRouteName('');
+        setRouteDesc('');
+        setTrackedCoords([]);
+        webviewRef.current?.injectJavaScript(`updateLiveTrack(0, 0, true); true;`);
+      })
+      .catch((err) => {
+        console.error(err);
+        Alert.alert('Error', 'Gagal menyimpan rute ke Firebase.');
+      });
+  };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-      {effectiveError ? (
-        <View style={styles.centerState}>
-          <Text style={[styles.errorTitle, { color: theme.text }]}>Gagal Memuat Peta</Text>
-          <Text style={[styles.errorText, { color: theme.textSecondary }]}>{effectiveError}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void loadHtmlAsset()}
-            style={({ pressed }) => [
-              styles.retryButton,
-              { backgroundColor: theme.secondary },
-              pressed && styles.pressed,
-            ]}>
-            <Text style={[styles.retryText, { color: theme.secondaryOn }]}>Muat Ulang</Text>
-          </Pressable>
-        </View>
-      ) : !htmlContent ? (
-        <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={theme.primary} />
-          <Text style={[styles.loadingText, { color: theme.textSecondary }]}>
-            Menyiapkan peta interaktif Catlas UGM...
-          </Text>
-        </View>
-      ) : Platform.OS === 'web' ? (
-        createElement('iframe', {
-          srcDoc: htmlContent,
-          title: 'Peta Catlas UGM',
-          style: {
-            width: '100%',
-            height: '100%',
-            border: 'none',
-            flex: 1,
-          },
-        })
-      ) : (
-        <WebView
-          originWhitelist={['*']}
-          source={{ html: htmlContent, baseUrl: 'https://localhost' }}
-          javaScriptEnabled
-          domStorageEnabled
-          style={styles.webview}
-        />
-      )}
+    <View style={styles.container}>
+      <WebView
+        ref={webviewRef}
+        style={styles.webview}
+        source={webmap}
+        javaScriptEnabled
+        domStorageEnabled
+      />
 
-      {/* Floating Action Button (+) untuk menambah titik lokasi kucing baru */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Tambah titik kucing baru"
+      {/* Panel Kontrol Live Tracking di Kanan Atas */}
+      <View style={styles.trackPanel}>
+        {!isTracking ? (
+          <TouchableOpacity style={styles.startBtn} onPress={startTracking}>
+            <FontAwesome6 name="person-running" size={16} iconStyle="solid" color="#fff" />
+            <Text style={styles.btnText}> Mulai Track Rute</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity style={styles.stopBtn} onPress={stopTracking}>
+            <FontAwesome6 name="stop" size={16} iconStyle="solid" color="#fff" />
+            <Text style={styles.btnText}> Stop ({trackedCoords.length} titik)</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Tombol FAB Tambah Titik Kucing */}
+      <TouchableOpacity
+        style={styles.fab}
         onPress={() => router.push('/forminputlocation')}
-        style={({ pressed }) => [
-          styles.fab,
-          { backgroundColor: theme.primary },
-          pressed && styles.fabPressed,
-        ]}>
-        <SymbolView
-          name={{ ios: 'plus', android: 'add', web: 'add' }}
-          size={28}
-          tintColor={theme.primaryOn}
-        />
-      </Pressable>
+      >
+        <FontAwesome6 name="plus" size={24} iconStyle="solid" color="#fff" />
+      </TouchableOpacity>
+
+      {/* Modal Form Simpan Rute Jogging Baru */}
+      <Modal visible={modalVisible} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Simpan Rute Jogging Baru</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Nama rute (misal: Jogging Sore Wisdom Park)"
+              value={routeName}
+              onChangeText={setRouteName}
+            />
+            <TextInput
+              style={[styles.input, { height: 84, textAlignVertical: 'top' }]}
+              placeholder="Deskripsi rute (jarak, spot kucing yang ditemui)"
+              multiline
+              value={routeDesc}
+              onChangeText={setRouteDesc}
+            />
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={[styles.modalBtn, { backgroundColor: '#6c757d' }]}
+                onPress={discardTrackedRoute}
+              >
+                <Text style={styles.btnText}>Batal & Hapus</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalBtn, { backgroundColor: '#28a745' }]}
+                onPress={saveRouteToFirebase}
+              >
+                <Text style={styles.btnText}>Unggah Rute</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  webview: {
-    flex: 1,
-  },
-  centerState: {
-    flex: 1,
+  container: { flex: 1 },
+  webview: { flex: 1 },
+  trackPanel: { position: 'absolute', top: 16, right: 16 },
+  startBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.four,
-    gap: Spacing.two,
-  },
-  loadingText: {
-    fontSize: 14,
-  },
-  errorTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  errorText: {
-    fontSize: 13,
-    textAlign: 'center',
-  },
-  retryButton: {
-    marginTop: Spacing.one,
-    paddingHorizontal: Spacing.three,
+    backgroundColor: '#28a745',
     paddingVertical: 10,
-    borderRadius: 12,
+    paddingHorizontal: 14,
+    borderRadius: 25,
+    elevation: 5,
   },
-  retryText: {
-    fontSize: 14,
-    fontWeight: '700',
+  stopBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#dc3545',
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 25,
+    elevation: 5,
   },
+  btnText: { color: '#fff', fontWeight: 'bold', fontSize: 13 },
   fab: {
     position: 'absolute',
-    right: 20,
-    bottom: 24,
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 56,
+    height: 56,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 6,
+    right: 20,
+    bottom: 25,
+    backgroundColor: '#0275d8',
+    borderRadius: 30,
+    elevation: 8,
   },
-  fabPressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.96 }],
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    padding: 20,
   },
-  pressed: {
-    opacity: 0.8,
+  modalCard: { backgroundColor: '#fff', borderRadius: 12, padding: 20 },
+  modalTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 12 },
+  input: {
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 12,
   },
+  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
+  modalBtn: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 8 },
 });

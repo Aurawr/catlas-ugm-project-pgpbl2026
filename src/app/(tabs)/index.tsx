@@ -26,7 +26,7 @@ export default function HomeScreen() {
       ? 'Menunggu konfigurasi'
       : loading
         ? 'Menyinkronkan...'
-        : 'Live • Firebase RTDB';
+        : 'Menampilkan data terbaru';
 
   const statusColor = error
     ? theme.statusError
