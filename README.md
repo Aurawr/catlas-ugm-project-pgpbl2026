@@ -1,56 +1,52 @@
-# Welcome to your Expo app 👋
+# Catlas: UGM Cat & Jogging Atlas
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## a. Nama Produk
+**Catlas (UGM Cat & Jogging Atlas)**
 
-## Get started
+---
 
-1. Install dependencies
+## b. Deskripsi Produk
+**Catlas** adalah aplikasi *mobile* berbasis **React Native (Expo)** yang memadukan pemetaan spasial partisipatif titik keberadaan kucing di lingkungan Universitas Gadjah Mada dengan fitur pelacakan rute *jogging* secara *real-time*. Aplikasi ini membantu sivitas akademika dan komunitas pecinta kucing UGM dalam mengenali sebaran dan area jelajah kucing kampus sekaligus merekam serta berbagi rute *jogging* di kawasan UGM.
 
-   ```bash
-   npm install
-   ```
+Fitur utama yang tersedia meliputi:
+- **Peta Interaktif & Layer Control (ON/OFF):** Mengaktifkan/menonaktifkan layer Titik Kucing (*Cluster*), Area Buffer Jelajah, Rute Kucing UGM (Resmi), Rute Jogging Komunitas, dan Live Tracking.
+- **Marker Clustering & Buffer Area:** Pengelompokan otomatis titik kucing yang berdekatan saat *zoom out* serta visualisasi radius pergerakan kucing menggunakan lingkaran *buffer* oranye.
+- **Input & CRUD Titik Kucing:** Tambah, ubah, dan hapus data lokasi kucing (beserta unggah foto Base64) baik melalui tombol `+` maupun dengan **mengetuk langsung titik di peta**.
+- **Rute Kucing UGM & Live GPS Tracking:** Menampilkan rute resmi hasil konversi data GPX serta merekam rute *jogging* baru secara *real-time* untuk diunggah sebagai Rute Komunitas (atau dibatalkan/dihapus jika tidak jadi disimpan).
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## c. Komponen Pembangun Produk
+- **Framework Mobile:** React Native dengan Expo (Expo Router & Bottom Tab Navigation)
+- **WebGIS & Peta Interaktif:** LeafletJS, `Leaflet.markercluster`, dan `react-native-webview`
+- **Backend & Database:** Firebase Realtime Database (`points/` untuk lokasi kucing dan `routes/` untuk data rute *jogging*)
+- **Sensor & Perangkat:** `expo-location` (pelacakan GPS *real-time*) dan `expo-image-picker` (pengambilan foto kamera/galeri)
+- **Ikonografi:** FontAwesome 6 (`@react-native-vector-icons/fontawesome6`)
+- **Lingkungan Pengembangan:** Visual Studio Code / Antigravity IDE, Android Emulator / Expo Go, Git & GitHub
 
-In the output, you'll find options to open the app in a
+---
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## d. Sumber Data
+- **Rute Kucing UGM (Official Route):** File GPX (*RUTE KUCING UGM*, 194 titik koordinat) bersumber dari [ViewGPX — Rute Kucing UGM](https://viewgpx.com/route/ABaBq6IM) (© OpenStreetMap Contributors).
+- **Titik Sebaran Kucing UGM:** Kombinasi data survei awal dan data simulasi (*dummy*) sebaran komunitas di kawasan kampus UGM (GSP, Lembah UGM, Wisdom Park, Masjid Kampus, Sekolah Vokasi, dan Bundaran UGM) untuk memperlihatkan fitur *Marker Clustering* dan *Buffer Area*.
+- **Rute Komunitas:** Data partisipatif yang direkam dan diunggah langsung oleh pengguna melalui fitur *Live GPS Tracking* di dalam aplikasi.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+---
 
-## Get a fresh project
+## e. Tangkapan Layar Komponen Penting Produk
 
-When you're ready, run:
+| Beranda | Peta Interaktif & Layer Control | Live Tracking Rute |
+| :---: | :---: | :---: |
+| ![Beranda](assets/screenshots/home.png) | ![Peta Interaktif](assets/screenshots/map.png) | ![Live Tracking](assets/screenshots/tracking.png) |
 
-```bash
-npm run reset-project
-```
+| Data Titik Kucing | Data Rute Jogging |
+| :---: | :---: |
+| ![Data Kucing](assets/screenshots/data-kucing.png) | ![Data Rute](assets/screenshots/data-rute.png) |
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+---
 
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Pengembang
+- **Nama:** Auralia Laksa Aji
+- **NIM:** 24/539992/SV/24735
+- **Program Studi:** Sistem Informasi Geografis, Sekolah Vokasi, Universitas Gadjah Mada
+- **Mata Kuliah:** Praktikum Pemrograman Geospasial: Perangkat Bergerak Lanjut (PRAK PGPBL) — 2026
