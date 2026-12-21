@@ -39,9 +39,9 @@ Fitur utama yang tersedia meliputi:
 | :---: | :---: | :---: |
 | ![Beranda](assets/screenshots/home.png) | ![Peta Interaktif](assets/screenshots/map.png) | ![Live Tracking](assets/screenshots/tracking.png) |
 
-| Data Titik Kucing | Data Rute Jogging |
+| Data Titik Kucing | Form Input Data |
 | :---: | :---: |
-| ![Data Kucing](assets/screenshots/data-kucing.png) | ![Data Rute](assets/screenshots/data-rute.png) |
+| ![Data Kucing](assets/screenshots/data-kucing.png) | ![Form Input](assets/screenshots/form.png) |
 
 ---
 
