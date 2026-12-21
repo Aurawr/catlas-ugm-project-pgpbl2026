@@ -22,7 +22,7 @@ Fitur utama yang tersedia meliputi:
 - **Backend & Database:** Firebase Realtime Database (`points/` untuk lokasi kucing dan `routes/` untuk data rute *jogging*)
 - **Sensor & Perangkat:** `expo-location` (pelacakan GPS *real-time*) dan `expo-image-picker` (pengambilan foto kamera/galeri)
 - **Ikonografi:** FontAwesome 6 (`@react-native-vector-icons/fontawesome6`)
-- **Lingkungan Pengembangan:** Visual Studio Code / Antigravity IDE, Android Emulator / Expo Go, Git & GitHub
+- **Lingkungan Pengembangan:** Visual Studio Code, Android Emulator / Expo Go, Git & GitHub
 
 ---
 
